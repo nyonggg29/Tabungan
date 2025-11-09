@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Aplikasi Menabung</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: linear-gradient(135deg, #74b9ff, #a29bfe);
+      color: #2d3436;
+      text-align: center;
+      margin: 0;
+      padding: 0;
+    }
+
+    .container {
+      background: #fff;
+      width: 400px;
+      margin: 50px auto;
+      padding: 20px;
+      border-radius: 15px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+    }
+
+    h1 {
+      color: #0984e3;
+    }
+
+    input {
+      padding: 10px;
+      width: 80%;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+      margin: 8px 0;
+      font-size: 16px;
+    }
+
+    button {
+      background-color: #0984e3;
+      color: white;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 8px;
+      font-size: 16px;
+      cursor: pointer;
+      transition: 0.3s;
+      margin: 5px;
+    }
+
+    button:hover {
+      background-color: #74b9ff;
+    }
+
+    .saldo {
+      font-size: 22px;
+      margin-top: 15px;
+      font-weight: bold;
+    }
+
+    .riwayat {
+      margin-top: 20px;
+      text-align: left;
+      background: #f1f2f6;
+      padding: 10px;
+      border-radius: 10px;
+      max-height: 200px;
+      overflow-y: auto;
+    }
+
+    .riwayat h3 {
+      text-align: center;
+      color: #636e72;
+    }
+
+    .item-riwayat {
+      border-bottom: 1px solid #dfe6e9;
+      padding: 6px 0;
+    }
+
+    /* Bar Target */
+    .target-container {
+      background: #f1f2f6;
+      border-radius: 10px;
+      margin-top: 25px;
+      padding: 15px;
+    }
+
+    .progress {
+      background: #dfe6e9;
+      height: 20px;
+      border-radius: 10px;
+      overflow: hidden;
+      margin-top: 10px;
+    }
+
+    .progress-bar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #00b894, #55efc4);
+      color: white;
+      font-size: 12px;
+      text-align: center;
+      transition: width 0.4s;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <h1>Aplikasi Menabung</h1>
+    <p>Masukkan jumlah uang yang ingin ditabung:</p>
+    <input type="number" id="jumlah" placeholder="Contoh: 50000"><br>
+    <button onclick="tambahTabungan()">Tambah Tabungan</button>
+    <button onclick="resetSaldo()">Reset</button>
+
+    <div class="saldo" id="saldo">Saldo: Rp0</div>
+
+    <div class="riwayat">
+      <h3>Riwayat Tabungan</h3>
+      <div id="listRiwayat"></div>
+    </div>
+
+    <!-- Target Bar di bawah -->
+    <div class="target-container">
+      <h3>🎯 Target Tabungan</h3>
+      <p id="infoTarget">Target: Rp5.000.000</p>
+      <button onclick="ubahTarget()">Ubah Target</button>
+      <div class="progress">
+        <div class="progress-bar" id="progressBar">0%</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let saldo = localStorage.getItem("saldo") ? parseInt(localStorage.getItem("saldo")) : 0;
+    let riwayat = localStorage.getItem("riwayat") ? JSON.parse(localStorage.getItem("riwayat")) : [];
+    let target = localStorage.getItem("target") ? parseInt(localStorage.getItem("target")) : 5000000; // default 5 juta
+
+    document.getElementById("saldo").innerText = `Saldo: Rp${saldo.toLocaleString()}`;
+    tampilkanRiwayat();
+    updateProgress();
+
+    // Fungsi tambah tabungan
+    function tambahTabungan() {
+      const input = document.getElementById('jumlah');
+      const jumlah = parseInt(input.value);
+
+      if (!isNaN(jumlah) && jumlah > 0) {
+        saldo += jumlah;
+        const tanggal = new Date().toLocaleString("id-ID");
+        riwayat.push({ tanggal, jumlah });
+
+        localStorage.setItem("saldo", saldo);
+        localStorage.setItem("riwayat", JSON.stringify(riwayat));
+
+        document.getElementById('saldo').innerText = `Saldo: Rp${saldo.toLocaleString()}`;
+        input.value = "";
+        tampilkanRiwayat();
+        updateProgress();
+      } else {
+        alert("Masukkan jumlah uang yang valid!");
+      }
+    }
+
+    // Fungsi reset data
+    function resetSaldo() {
+      if (confirm("Yakin ingin menghapus semua data tabungan?")) {
+        saldo = 0;
+        riwayat = [];
+        localStorage.clear();
+        localStorage.setItem("target", target);
+        document.getElementById('saldo').innerText = "Saldo: Rp0";
+        tampilkanRiwayat();
+        updateProgress();
+      }
+    }
+
+    // Menampilkan riwayat tabungan
+    function tampilkanRiwayat() {
+      const list = document.getElementById('listRiwayat');
+      list.innerHTML = "";
+
+      if (riwayat.length === 0) {
+        list.innerHTML = "<p style='text-align:center; color:#b2bec3;'>Belum ada riwayat.</p>";
+      } else {
+        riwayat.slice().reverse().forEach(item => {
+          const div = document.createElement('div');
+          div.classList.add('item-riwayat');
+          div.innerHTML = `💰 Rp${item.jumlah.toLocaleString()} <br><small>${item.tanggal}</small>`;
+          list.appendChild(div);
+        });
+      }
+    }
+
+    // Update progress bar
+    function updateProgress() {
+      const bar = document.getElementById("progressBar");
+      const info = document.getElementById("infoTarget");
+      const persen = Math.min((saldo / target) * 100, 100).toFixed(1);
+      bar.style.width = `${persen}%`;
+      bar.textContent = `${persen}%`;
+      info.textContent = `Target: Rp${target.toLocaleString()} — Tercapai: Rp${saldo.toLocaleString()}`;
+      if (saldo >= target) {
+        bar.style.background = "linear-gradient(90deg, #00b894, #00cec9)";
+        info.textContent += " 🎉 Target Tercapai!";
+      }
+    }
+
+    // Fungsi ubah target
+    function ubahTarget() {
+      const nilaiBaru = prompt("Masukkan target tabungan baru (contoh: 10000000):", target);
+      if (nilaiBaru && !isNaN(nilaiBaru) && nilaiBaru > 0) {
+        target = parseInt(nilaiBaru);
+        localStorage.setItem("target", target);
+        updateProgress();
+        alert(`Target berhasil diubah menjadi Rp${target.toLocaleString()}`);
+      } else {
+        alert("Target tidak valid!");
+      }
+    }
+  </script>
+
+</body>
+</html>
